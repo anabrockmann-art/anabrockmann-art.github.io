@@ -14,29 +14,59 @@ function Details({ work }) {
 
 function Gallery() {
   const scene = useRef(null)
+  const firstScreen = useRef(null)
   const dialog = useRef(null)
   const [selected, select] = useState(null)
 
   useEffect(() => {
-    const gallery = scene.current
-    let frame = 0
+    const hero = scene.current
+    const observer = new IntersectionObserver(([entry]) => {
+      hero.inert = !entry.isIntersecting && entry.boundingClientRect.top < 0
+    })
+    observer.observe(firstScreen.current)
+
+    // Browsers with scroll timelines run the transforms directly from CSS.
+    if (CSS.supports('animation-timeline: scroll(root)') && CSS.supports('animation-range: 0px 100svh')) {
+      return () => observer.disconnect()
+    }
+
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    const title = hero.querySelector('h1')
+    let distance, tiles, frame = 0, previousProgress = -1
     function draw() {
       frame = 0
-      const height = gallery.clientHeight
-      const progress = Math.min(1, Math.max(0, window.scrollY / height))
-      gallery.style.setProperty('--progress', progress)
-      gallery.inert = progress >= 1
+      if (motion.matches) return
+      const progress = Math.max(0, Math.min(1, window.scrollY / distance))
+      if (progress === previousProgress) return
+      previousProgress = progress
+      for (const { tile, x, y } of tiles) {
+        tile.style.transform = `translate3d(${x * progress}%, ${y * progress}%, 0)`
+      }
+      title.style.opacity = Math.max(0, 1 - progress * 4)
+    }
+    function measure() {
+      previousProgress = -1
+      distance = hero.clientHeight
+      tiles = Array.from(hero.querySelectorAll('.tile'), tile => {
+        const style = getComputedStyle(tile)
+        return { tile, x: parseFloat(style.getPropertyValue('--x')), y: parseFloat(style.getPropertyValue('--y')) }
+      })
+      draw()
     }
     function schedule() {
-      if (!frame) frame = requestAnimationFrame(draw)
+      if (!frame && !motion.matches) frame = requestAnimationFrame(draw)
     }
-    draw()
+    const resize = new ResizeObserver(measure)
+    resize.observe(hero)
+    motion.addEventListener('change', measure)
     window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
+    measure()
     return () => {
+      observer.disconnect()
+      resize.disconnect()
       cancelAnimationFrame(frame)
+      motion.removeEventListener('change', measure)
       window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
     }
   }, [])
 
@@ -46,15 +76,31 @@ function Gallery() {
 
   return <>
     <div className="runway" id="top">
-      <section className="scene" id="gallery" ref={scene} aria-labelledby="artist">
+      <div className="first-screen" ref={firstScreen} aria-hidden="true" />
+      <section className="scene" ref={scene} aria-labelledby="artist">
         <h1 id="artist">Ana Brockmann <em>Aldasoro</em></h1>
         {paintings.map(work => <button key={work.id} className={'tile ' + work.id}
           onClick={() => select(work)} aria-label={'View ' + work.title} aria-describedby={'caption-' + work.id}>
-          <img src={work.image} alt="" />
+          <img src={work.preview} alt="" />
           <span className="caption" id={'caption-' + work.id}><Details work={work} /></span>
         </button>)}
       </section>
     </div>
+    <nav className="directory" id="menu" aria-label="Portfolio sections">
+      <div>{['Gallery', 'About', 'Contact'].map(label =>
+        <a key={label} href={'#' + label.toLowerCase()}>{label}</a>
+      )}</div>
+    </nav>
+    <section className="collection" id="gallery" aria-labelledby="gallery-title">
+      <h2 id="gallery-title">Gallery</h2>
+      <div className="works">{paintings.map(work =>
+        <button key={work.id} onClick={() => select(work)} aria-label={'View ' + work.title}>
+          <img src={work.preview} loading="lazy" alt="" />
+          <strong>{work.title}</strong>
+          <small>{work.size || 'Size on request'} · {work.sold ? 'Sold' : 'Available'}</small>
+        </button>
+      )}</div>
+    </section>
     <dialog ref={dialog} onClose={() => select(null)} aria-labelledby="detail-title"
       onClick={event => { if (event.target === dialog.current) dialog.current.close() }}>
       {selected && <figure>
