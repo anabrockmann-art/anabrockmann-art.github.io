@@ -1,10 +1,9 @@
-# Ana Brockmann Aldasoro — artist portfolio
+# Ana Brockmann Aldasoro
 
-Source for https://anabrockmann-art.github.io, hosted with GitHub Pages.
+A React and Vite painting portfolio for anabrockmann-art.github.io.
 
-- `index.html` — the whole site (Home, Gallery, About, Contact) in one file.
-- The five `.jpg` files are the paintings, one file per piece.
+With Node.js 22.12 or newer, run `npm ci` and `npm run dev`. Use `npm run build` to generate the static site in `dist/` and `npm run preview` to check the production build locally.
 
-To edit text, open `index.html` here on GitHub and click the pencil icon.
-To add a painting, upload the image via Add file > Upload files and add a matching
-`<figure>` block in the Gallery section of `index.html`.
+The GitHub Pages workflow builds and deploys pushes to `main`. Select **GitHub Actions** as the publishing source in the repository’s Pages settings.
+
+Original artwork lives in `public/paintings/`. Edit titles, descriptions, availability, and physical sizes in `src/paintings.js`. Enter sizes with units. Until a size is supplied, the caption displays “Size on request.” The gallery’s desktop and mobile compositions are defined in `src/style.css`. Edit the biography and contact information in `src/ArtistInfo.jsx`.
