@@ -15,7 +15,6 @@ export default function ArtistInfo() {
       <p>For availability, pricing, or commissions, email Ana or send her a message on Instagram.</p>
       <a href="mailto:anabrockmann@icloud.com">anabrockmann@icloud.com</a>
       <a href="https://www.instagram.com/anabrockmann_art/">@anabrockmann_art</a>
-      <p>San Francisco Bay Area</p>
     </section>
   </div>
 }
